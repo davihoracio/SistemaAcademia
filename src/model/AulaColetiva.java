@@ -1,7 +1,9 @@
 package model;
 
+import exception.AulaLotadaException;
+import exception.RegraNegocioException;
+
 import java.time.DayOfWeek;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +18,15 @@ public class AulaColetiva {
     private List<Aluno> alunos;
 
     public AulaColetiva(int id, String modalidade, Instrutor instrutor, List<DayOfWeek> dias, LocalTime horario, int vagas) {
+        if (modalidade == null || modalidade.isBlank()) {
+            throw new RegraNegocioException("A modalidade da aula é obrigatória.");
+        }
+        if (dias == null || dias.isEmpty()) {
+            throw new RegraNegocioException("A aula precisa de pelo menos um dia da semana.");
+        }
+        if (vagas <= 0) {
+            throw new RegraNegocioException("A aula precisa ter pelo menos 1 vaga.");
+        }
         this.id = id;
         this.modalidade = modalidade;
         this.instrutor = instrutor;
@@ -35,6 +46,34 @@ public class AulaColetiva {
         }
         alunos.add(aluno);
         return true;
+    }
+
+    public void inscreverAluno(Aluno aluno) {
+        if (alunos.contains(aluno)) {
+            throw new RegraNegocioException("O aluno " + aluno.getNome() + " já está inscrito nesta aula.");
+        }
+        if (!temVaga()) {
+            throw new AulaLotadaException("A aula de " + modalidade + " está lotada (" + vagas + " vagas).");
+        }
+        alunos.add(aluno);
+    }
+
+    public void cancelarInscricao(Aluno aluno) {
+        if (!alunos.remove(aluno)) {
+            throw new RegraNegocioException("O aluno " + aluno.getNome() + " não está inscrito nesta aula.");
+        }
+    }
+
+    public boolean conflitaCom(Instrutor outroInstrutor, List<DayOfWeek> outrosDias, LocalTime outroHorario) {
+        if (instrutor.getId() != outroInstrutor.getId() || !horario.equals(outroHorario)) {
+            return false;
+        }
+        for (DayOfWeek dia : outrosDias) {
+            if (dias.contains(dia)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public int getId() {
