@@ -1,13 +1,17 @@
 package controller;
 
+import exception.EntidadeNaoEncontradaException;
+import exception.RegraNegocioException;
 import model.*;
 import repository.*;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 public class TreinoController {
+    private static final int DIAS_ENTRE_AVALIACOES = 30;
+
     private AlunoRepository alunoRepo;
     private InstrutorRepository instrutorRepo;
     private ExercicioRepository exercicioRepo;
@@ -24,11 +28,17 @@ public class TreinoController {
         this.equipamentoRepo = equipamentoRepo;
     }
 
+    //----------------------------------------------------------------------------------------------- exercícios
     public String cadastrarExercicio(int id, String nome, GrupoMuscular grupoMuscular, double peso, int idEquipamento, int repeticoes) {
+        if (exercicioRepo.existePorId(id)) {
+            throw new RegraNegocioException("Já existe um exercício com o id " + id + ".");
+        }
         Equipamento equipamento = equipamentoRepo.buscarPorId(idEquipamento).orElse(null);
-
         if (equipamento == null) {
-            return "Erro: Equipamento não encontrado.";
+            throw new EntidadeNaoEncontradaException("Equipamento " + idEquipamento + " não encontrado.");
+        }
+        if (peso < 0 || repeticoes <= 0) {
+            throw new RegraNegocioException("O peso não pode ser negativo e as repetições precisam ser maiores que zero.");
         }
         Exercicio novo = new Exercicio(id, nome, grupoMuscular, peso, equipamento, repeticoes);
         exercicioRepo.salvar(novo);
@@ -36,28 +46,17 @@ public class TreinoController {
         return "Exercício cadastrado com sucesso!";
     }
 
-
-
-
-    public String registrarAvaliacao(int id, int idAluno, int idInstrutor, LocalDate data, double peso, double altura) {
-        Aluno aluno = alunoRepo.buscarPorId(idAluno).orElse(null);
-        Instrutor instrutor = instrutorRepo.buscarPorId(idInstrutor).orElse(null);
-        if (aluno == null || instrutor == null) {
-            return "Erro: Aluno ou Instrutor não encontrado.";
-        }
-        AvaliacaoFisica avaliacao = new AvaliacaoFisica(id, aluno, instrutor, data, peso, altura);
-        avaliacaoRepo.salvar(avaliacao);
-
-        return "Avaliação física registrada com sucesso!";
+    public List<Exercicio> listarExercicios() {
+        return exercicioRepo.listarTodos();
     }
 
-
+    //-------------------------------------------------------------------------------------------------- treinos
     public String montarTreino(int id, int idAluno, int idInstrutor, String objetivo) {
-        Aluno aluno = alunoRepo.buscarPorId(idAluno).orElse(null);
-        Instrutor instrutor = instrutorRepo.buscarPorId(idInstrutor).orElse(null);
-        if (aluno == null || instrutor == null) {
-            return "Erro: Aluno ou Instrutor não encontrado.";
+        if (treinoRepo.existePorId(id)) {
+            throw new RegraNegocioException("Já existe um treino com o id " + id + ".");
         }
+        Aluno aluno = buscarAluno(idAluno);
+        Instrutor instrutor = buscarInstrutor(idInstrutor);
 
         Treino treino = new Treino(id, aluno, instrutor, objetivo);
         treinoRepo.salvar(treino);
@@ -65,46 +64,129 @@ public class TreinoController {
     }
 
     public String adicionarExercicioNoTreino(int idTreino, int idExercicio) {
-        Treino treino = treinoRepo.buscarPorId(idTreino).orElse(null);
-        Exercicio exercicio = exercicioRepo.buscarPorId(idExercicio).orElse(null);
+        Treino treino = buscarTreino(idTreino);
+        Exercicio exercicio = buscarExercicio(idExercicio);
 
-        if (treino == null || exercicio == null) {
-            return "Erro: Treino ou Exercício não encontrado.";
+        // regra de negócio: equipamento em manutenção ou inativo n entra em treino novo
+        if (exercicio.getEquipamento() != null) {
+            exercicio.getEquipamento().verificarDisponivel(); // lança EquipamentoIndisponivelException
         }
         treino.adicionarExercicio(exercicio);
         treinoRepo.salvar(treino);
         return "Exercício adicionado ao treino!";
     }
 
+    public String removerExercicioDoTreino(int idTreino, int idExercicio) {
+        Treino treino = buscarTreino(idTreino);
+        Exercicio exercicio = buscarExercicio(idExercicio);
+
+        if (!treino.getExercicios().contains(exercicio)) {
+            throw new RegraNegocioException("Esse exercício não está no treino.");
+        }
+        treino.removerExercicio(exercicio);
+        treinoRepo.salvar(treino);
+        return "Exercício removido do treino!";
+    }
+
     public List<Treino> listarTreinosDoAluno(int idAluno) {
-        List<Treino> todosOsTreinos = treinoRepo.listarTodos();
-        List<Treino> treinosDoAluno = new ArrayList<>();
-
-        for (Treino t : todosOsTreinos) {
-            if (t.getAluno().getId() == idAluno) {
-                treinosDoAluno.add(t);
-            }
-        }
-        return treinosDoAluno;
-        // O plano é a main receber essa lista e faz o print
+        buscarAluno(idAluno);
+        return treinoRepo.buscarPorAluno(idAluno);
     }
 
+    //----------------------------------------------------------------------------------------------- avaliações
+    public String registrarAvaliacao(int id, int idAluno, int idInstrutor, LocalDate data, double peso, double altura) {
+        if (avaliacaoRepo.existePorId(id)) {
+            throw new RegraNegocioException("Já existe uma avaliação com o id " + id + ".");
+        }
+        Aluno aluno = buscarAluno(idAluno);
+        Instrutor instrutor = buscarInstrutor(idInstrutor);
+        if (peso <= 0 || altura <= 0) {
+            throw new RegraNegocioException("Peso e altura precisam ser maiores que zero.");
+        }
+
+        // regra de negócio: intervalo mínimo de 30 dias entre duas avaliações da mesma pessoa
+        for (AvaliacaoFisica anterior : avaliacaoRepo.buscarPorAvaliado(aluno)) {
+            long dias = Math.abs(ChronoUnit.DAYS.between(anterior.getData(), data));
+            if (dias < DIAS_ENTRE_AVALIACOES) {
+                throw new RegraNegocioException(aluno.getNome() + " já fez avaliação em " + anterior.getData()
+                        + ". O intervalo mínimo é de " + DIAS_ENTRE_AVALIACOES + " dias.");
+            }
+        }
+
+        AvaliacaoFisica avaliacao = new AvaliacaoFisica(id, aluno, instrutor, data, peso, altura);
+        avaliacaoRepo.salvar(avaliacao);
+
+        return "Avaliação física registrada! IMC: " + String.format("%.1f", avaliacao.calcularImc())
+                + " (" + avaliacao.classificarImc() + ")";
+    }
+
+    // histórico de avaliações do aluno
     public List<AvaliacaoFisica> listarAvaliacoesDoAluno(int idAluno) {
-        List<AvaliacaoFisica> todas = avaliacaoRepo.listarTodos();
-        List<AvaliacaoFisica> avaliacoesDoAluno = new ArrayList<>();
-
-        for (AvaliacaoFisica av : todas) {
-            if (av.getAvaliado().getId() == idAluno) {
-                avaliacoesDoAluno.add(av);
-            }
-        }
-        return avaliacoesDoAluno;
+        Aluno aluno = buscarAluno(idAluno);
+        return avaliacaoRepo.buscarPorAvaliado(aluno); // compara o tipo tbm, pq aluno 1 e instrutor 1 têm o mesmo id
     }
 
-    public List<Exercicio> listarExercicios() {
-        return exercicioRepo.listarTodos();
+    //----------------------------------------------------------------------------------------------- ids e buscas
+    public int proximoIdExercicio() {
+        int maior = 0;
+        for (Exercicio e : exercicioRepo.listarTodos()) {
+            if (e.getId() > maior) {
+                maior = e.getId();
+            }
+        }
+        return maior + 1;
+    }
+
+    public int proximoIdTreino() {
+        int maior = 0;
+        for (Treino t : treinoRepo.listarTodos()) {
+            if (t.getId() > maior) {
+                maior = t.getId();
+            }
+        }
+        return maior + 1;
+    }
+
+    public int proximoIdAvaliacao() {
+        int maior = 0;
+        for (AvaliacaoFisica a : avaliacaoRepo.listarTodos()) {
+            if (a.getId() > maior) {
+                maior = a.getId();
+            }
+        }
+        return maior + 1;
+    }
+
+    private Aluno buscarAluno(int idAluno) {
+        Aluno aluno = alunoRepo.buscarPorId(idAluno).orElse(null);
+        if (aluno == null) {
+            throw new EntidadeNaoEncontradaException("Aluno " + idAluno + " não encontrado.");
+        }
+        return aluno;
+    }
+
+    private Instrutor buscarInstrutor(int idInstrutor) {
+        Instrutor instrutor = instrutorRepo.buscarPorId(idInstrutor).orElse(null);
+        if (instrutor == null) {
+            throw new EntidadeNaoEncontradaException("Instrutor " + idInstrutor + " não encontrado.");
+        }
+        return instrutor;
+    }
+
+    private Treino buscarTreino(int idTreino) {
+        Treino treino = treinoRepo.buscarPorId(idTreino).orElse(null);
+        if (treino == null) {
+            throw new EntidadeNaoEncontradaException("Treino " + idTreino + " não encontrado.");
+        }
+        return treino;
+    }
+
+    private Exercicio buscarExercicio(int idExercicio) {
+        Exercicio exercicio = exercicioRepo.buscarPorId(idExercicio).orElse(null);
+        if (exercicio == null) {
+            throw new EntidadeNaoEncontradaException("Exercício " + idExercicio + " não encontrado.");
+        }
+        return exercicio;
     }
 }
-
-//registrarAvaliacao(), cadastrarExercicio(), montarTreino(), adicionarExercicioNoTreino(), listarTreinosDoAluno()
 //Avaliacao fisica, treino e exercicio

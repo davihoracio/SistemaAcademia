@@ -99,7 +99,7 @@ public class Matricula {
             throw new TransicaoInvalidaException("Só matrícula VENCIDA pode ser renovada. Status atual: " + status);
         }
         if (!plano.aceitaNovaMatricula()) {
-            throw new PlanoDescontinuadoException("O plano " + plano.getNome() + " foi descontinuado, escolha outro plano.");
+            throw new PlanoDescontinuadoException("O plano \"" + plano.getNome() + "\" foi descontinuado e não renova. Faça uma matrícula nova em outro plano.");
         }
         this.dataInicio = novaDataInicio;
         this.diasTrancados = 0;
@@ -149,16 +149,8 @@ public class Matricula {
         return dataFim;
     }
 
-    public void setDataFim(LocalDate dataFim) {
-        this.dataFim = dataFim;
-    }
-
     public StatusMatricula getStatus() {
         return status;
-    }
-
-    public void setStatus(StatusMatricula status) {
-        this.status = status;
     }
 
     public Recepcionista getRecepcionista() {

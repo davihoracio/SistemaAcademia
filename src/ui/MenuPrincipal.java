@@ -74,9 +74,14 @@ public class MenuPrincipal {
                 System.out.println("  1 - Pessoas e usuários");
             }
             if (podeFinanceiro()) {
-                System.out.println("  2 - Financeiro (planos, matrículas e pagamentos)");
+                if (logado.temPermissao(Permissao.GERENCIAR_MATRICULAS)) {
+                    System.out.println("  2 - Financeiro (planos, matrículas e pagamentos)");
+                } else {
+                    System.out.println("  2 - Minha matrícula");
+                }
             }
             System.out.println("  3 - Aulas, equipamentos e treinos");
+            System.out.println("  4 - Alterar minha senha");
             System.out.println("  0 - Sair (logout)");
 
             int op = in.lerInt("Opção");
@@ -111,6 +116,10 @@ public class MenuPrincipal {
             menuFinanceiro.abrir(logado);
         } else if (op == 3) {
             menuTreinoAula.abrir(logado);
+        } else if (op == 4) {
+            String atual = in.lerTexto("Senha atual");
+            String nova = in.lerTexto("Nova senha");
+            System.out.println(usuarioCtrl.alterarSenha(logado, atual, nova));
         } else {
             System.out.println("Opção inválida.");
         }
@@ -125,6 +134,7 @@ public class MenuPrincipal {
         return logado.temPermissao(Permissao.GERENCIAR_PLANOS)
                 || logado.temPermissao(Permissao.GERENCIAR_MATRICULAS)
                 || logado.temPermissao(Permissao.REGISTRAR_PAGAMENTOS)
-                || logado.temPermissao(Permissao.VER_RELATORIOS);
+                || logado.temPermissao(Permissao.VER_RELATORIOS)
+                || logado.temPermissao(Permissao.SOLICITAR_MATRICULA);
     }
 }

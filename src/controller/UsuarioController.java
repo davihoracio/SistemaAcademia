@@ -1,10 +1,12 @@
 package controller;
 
+import exception.EntidadeNaoEncontradaException;
 import exception.RegraNegocioException;
 import model.*;
 import repository.*;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 public class UsuarioController {
@@ -159,6 +161,63 @@ public class UsuarioController {
 
     public List<Aluno> listarAlunos() {
         return alunoRepo.listarTodos();
+    }
+
+    // todos os funcionários numa lista só (instrutor, administrativo e recepcionista são Funcionario)
+    public List<Funcionario> listarFuncionarios() {
+        List<Funcionario> funcionarios = new ArrayList<>();
+        funcionarios.addAll(instrutorRepo.listarTodos());
+        funcionarios.addAll(adminRepo.listarTodos());
+        funcionarios.addAll(recepcionistaRepo.listarTodos());
+        return funcionarios;
+    }
+
+    // folha de pagamento: cada funcionário calcula o salário do seu jeito (polimorfismo)
+    public double calcularTotalFolha() {
+        double total = 0;
+        for (Funcionario f : listarFuncionarios()) {
+            total = total + f.calcularSalario();
+        }
+        return total;
+    }
+
+    // alteração de cadastro: nome e telefone de quem é dono do login
+    public String alterarDadosPessoa(String login, String novoNome, String novoTelefone) {
+        Usuario usuario = usuarioRepo.buscarPorLogin(login).orElse(null);
+        if (usuario == null) {
+            throw new EntidadeNaoEncontradaException("Usuário " + login + " não encontrado.");
+        }
+        if (novoNome == null || novoNome.isBlank()) {
+            throw new RegraNegocioException("O nome é obrigatório.");
+        }
+        Pessoa pessoa = usuario.getPessoa();
+        pessoa.setNome(novoNome);
+        pessoa.setTelefone(novoTelefone);
+        salvarPessoa(pessoa);
+        return "Dados de " + pessoa.getNome() + " atualizados!";
+    }
+
+    // cada tipo de pessoa fica num arquivo, então salva no repositório certo
+    private void salvarPessoa(Pessoa pessoa) {
+        if (pessoa instanceof Aluno) {
+            alunoRepo.salvar((Aluno) pessoa);
+        } else if (pessoa instanceof Instrutor) {
+            instrutorRepo.salvar((Instrutor) pessoa);
+        } else if (pessoa instanceof Administrativo) {
+            adminRepo.salvar((Administrativo) pessoa);
+        } else if (pessoa instanceof Recepcionista) {
+            recepcionistaRepo.salvar((Recepcionista) pessoa);
+        }
+    }
+
+    public String alterarSenha(Usuario usuario, String senhaAtual, String novaSenha) {
+        if (!usuario.getSenhaHash().equals(Usuario.gerarHash(senhaAtual))) {
+            throw new RegraNegocioException("A senha atual não confere.");
+        }
+        validarSenha(novaSenha);
+        usuario.alterarSenha(novaSenha);
+        usuarioRepo.salvar(usuario);
+        return "Senha alterada com sucesso!";
     }
 
     // id automático: maior id já existente daquele tipo + 1 (começa em 1).

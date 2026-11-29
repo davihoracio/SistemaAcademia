@@ -27,7 +27,8 @@ public enum Perfil {
                     || permissao == Permissao.REGISTRAR_AVALIACOES
                     || permissao == Permissao.GERENCIAR_AULAS;
         }
-        // aluno só se inscreve em aula
-        return permissao == Permissao.INSCREVER_EM_AULA;
+        // aluno se inscreve em aula e pede matrícula online
+        return permissao == Permissao.INSCREVER_EM_AULA
+                || permissao == Permissao.SOLICITAR_MATRICULA;
     }
 }
