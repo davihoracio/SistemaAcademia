@@ -88,6 +88,22 @@ public class TreinoController {
         return treinosDoAluno;
         // O plano é a main receber essa lista e faz o print
     }
+
+    public List<AvaliacaoFisica> listarAvaliacoesDoAluno(int idAluno) {
+        List<AvaliacaoFisica> todas = avaliacaoRepo.listarTodos();
+        List<AvaliacaoFisica> avaliacoesDoAluno = new ArrayList<>();
+
+        for (AvaliacaoFisica av : todas) {
+            if (av.getAvaliado().getId() == idAluno) {
+                avaliacoesDoAluno.add(av);
+            }
+        }
+        return avaliacoesDoAluno;
+    }
+
+    public List<Exercicio> listarExercicios() {
+        return exercicioRepo.listarTodos();
+    }
 }
 
 //registrarAvaliacao(), cadastrarExercicio(), montarTreino(), adicionarExercicioNoTreino(), listarTreinosDoAluno()
