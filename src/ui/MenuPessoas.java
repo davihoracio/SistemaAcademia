@@ -3,6 +3,7 @@ package ui;
 import controller.UsuarioController;
 import exception.RegraNegocioException;
 import model.Aluno;
+import model.Funcionario;
 import model.Perfil;
 import model.Permissao;
 import model.Turno;
@@ -10,6 +11,7 @@ import model.Usuario;
 
 import java.time.LocalDate;
 import java.time.Period;
+import java.util.List;
 
 public class MenuPessoas extends MenuBase {
     private final UsuarioController usuarioCtrl;
@@ -26,12 +28,17 @@ public class MenuPessoas extends MenuBase {
 
     @Override
     protected void mostrarOpcoes() {
+        secao("Usuários");
         item(1, "Cadastrar usuário", Permissao.GERENCIAR_PESSOAS);
         item(2, "Listar usuários", Permissao.GERENCIAR_PESSOAS);
-        item(3, "Remover usuário", Permissao.GERENCIAR_PESSOAS);
-        item(4, "Desbloquear usuário", Permissao.GERENCIAR_PESSOAS);
-        item(5, "Cadastrar aluno", Permissao.CADASTRAR_ALUNOS);
-        item(6, "Listar alunos", Permissao.CADASTRAR_ALUNOS);
+        item(3, "Alterar nome e telefone de um usuário", Permissao.GERENCIAR_PESSOAS);
+        item(4, "Remover usuário", Permissao.GERENCIAR_PESSOAS);
+        item(5, "Desbloquear usuário", Permissao.GERENCIAR_PESSOAS);
+        secao("Alunos");
+        item(6, "Cadastrar aluno", Permissao.CADASTRAR_ALUNOS);
+        item(7, "Listar alunos", Permissao.CADASTRAR_ALUNOS);
+        secao("Relatórios");
+        item(8, "Folha de pagamento", Permissao.VER_RELATORIOS);
     }
 
     @Override
@@ -47,21 +54,27 @@ public class MenuPessoas extends MenuBase {
                 break;
             case 3:
                 exigir(Permissao.GERENCIAR_PESSOAS);
-                removerUsuario();
+                alterarDados();
                 break;
             case 4:
                 exigir(Permissao.GERENCIAR_PESSOAS);
-                System.out.println(usuarioCtrl.desbloquearUsuario(in.lerTexto("Login do usuário")));
+                removerUsuario();
                 break;
             case 5:
-                exigir(Permissao.CADASTRAR_ALUNOS);
-                cadastrarPessoa(Perfil.ALUNO);
+                exigir(Permissao.GERENCIAR_PESSOAS);
+                System.out.println(usuarioCtrl.desbloquearUsuario(in.lerTexto("Login do usuário")));
                 break;
             case 6:
                 exigir(Permissao.CADASTRAR_ALUNOS);
-                for (Aluno a : usuarioCtrl.listarAlunos()) {
-                    System.out.println(a.getId() + " | " + a.getNome() + " | CPF " + a.getCpf());
-                }
+                cadastrarPessoa(Perfil.ALUNO);
+                break;
+            case 7:
+                exigir(Permissao.CADASTRAR_ALUNOS);
+                listarAlunos();
+                break;
+            case 8:
+                exigir(Permissao.VER_RELATORIOS);
+                folhaDePagamento();
                 break;
             default:
                 System.out.println("Opção inválida.");
@@ -69,13 +82,37 @@ public class MenuPessoas extends MenuBase {
     }
 
     private void listarUsuarios() {
-        for (Usuario u : usuarioCtrl.listarUsuarios()) {
+        List<Usuario> usuarios = usuarioCtrl.listarUsuarios();
+        if (usuarios.isEmpty()) {
+            System.out.println("Nenhum usuário cadastrado.");
+            return;
+        }
+        for (Usuario u : usuarios) {
             String situacao = "";
             if (u.estaBloqueado()) {
                 situacao = " [BLOQUEADO]";
             }
-            System.out.println(u.getLogin() + " | " + u.getPerfil() + " | " + u.getPessoa().getNome() + situacao);
+            System.out.println("Login: " + u.getLogin() + " | " + u.getPessoa().getNome() + " | CPF " + u.getPessoa().getCpf()
+                    + " | " + u.getPerfil() + " (id " + u.getPessoa().getId() + ")" + situacao);
         }
+    }
+
+    private void listarAlunos() {
+        List<Aluno> alunos = usuarioCtrl.listarAlunos();
+        if (alunos.isEmpty()) {
+            System.out.println("Nenhum aluno cadastrado.");
+            return;
+        }
+        for (Aluno a : alunos) {
+            System.out.println("ID " + a.getId() + " | " + a.getNome() + " | CPF " + a.getCpf() + " | Tel " + a.getTelefone());
+        }
+    }
+
+    private void alterarDados() {
+        String login = in.lerTexto("Login do usuário");
+        String nome = in.lerTexto("Novo nome");
+        String telefone = in.lerTexto("Novo telefone");
+        System.out.println(usuarioCtrl.alterarDadosPessoa(login, nome, telefone));
     }
 
     private void removerUsuario() {
@@ -84,6 +121,21 @@ public class MenuPessoas extends MenuBase {
             throw new RegraNegocioException("Você não pode remover o usuário com o qual está logado.");
         }
         System.out.println(usuarioCtrl.removerUsuario(login));
+    }
+
+    // cada funcionário calcula o salário do seu jeito: o menu só chama calcularSalario()
+    private void folhaDePagamento() {
+        List<Funcionario> funcionarios = usuarioCtrl.listarFuncionarios();
+        if (funcionarios.isEmpty()) {
+            System.out.println("Nenhum funcionário cadastrado.");
+            return;
+        }
+        System.out.println("--- Folha de pagamento ---");
+        for (Funcionario f : funcionarios) {
+            System.out.println(f.getClass().getSimpleName() + " | " + f.getNome() + " | base " + reais(f.getSalarioBase())
+                    + " | salário " + reais(f.calcularSalario()));
+        }
+        System.out.println("Total da folha: " + reais(usuarioCtrl.calcularTotalFolha()));
     }
 
     private void cadastrarUsuario() {

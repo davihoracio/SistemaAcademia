@@ -1,7 +1,8 @@
 package controller;
 
+import exception.EntidadeNaoEncontradaException;
+import exception.RegraNegocioException;
 import model.Equipamento;
-import model.GrupoMuscular;
 import model.StatusEquipamento;
 import repository.EquipamentoRepository;
 
@@ -15,14 +16,10 @@ public class EquipamentoController {
     }
 
     public String cadastrarEquipamento(int id, String nome, StatusEquipamento status) {
-        if (equipamentoRepo.buscarPorId(id).isPresent()) {
-            return "Erro: Já existe um equipamento cadastrado com este ID.";
+        if (equipamentoRepo.existePorId(id)) {
+            throw new RegraNegocioException("Já existe um equipamento com o id " + id + ".");
         }
-        if (nome == null || nome.isBlank()) {
-            return "Erro: O nome do equipamento é obrigatório.";
-        }
-
-        Equipamento equipamento = new Equipamento(id, nome, StatusEquipamento.DISPONIVEL);
+        Equipamento equipamento = new Equipamento(id, nome, StatusEquipamento.DISPONIVEL); // equipamento novo entra disponível
         equipamentoRepo.salvar(equipamento);
 
         return "Equipamento cadastrado com sucesso!";
@@ -32,13 +29,31 @@ public class EquipamentoController {
         return equipamentoRepo.listarTodos();
     }
 
+    // as regras de qual status pode virar qual ficam no próprio Equipamento
     public String alterarStatusEquipamento(int idEquipamento, StatusEquipamento novoStatus) {
         Equipamento equipamento = equipamentoRepo.buscarPorId(idEquipamento).orElse(null);
         if (equipamento == null) {
-            return "Erro: Equipamento não encontrado.";
+            throw new EntidadeNaoEncontradaException("Equipamento " + idEquipamento + " não encontrado.");
         }
-        equipamento.setStatus(novoStatus);
+        if (novoStatus == StatusEquipamento.EM_MANUTENCAO) {
+            equipamento.colocarEmManutencao();
+        } else if (novoStatus == StatusEquipamento.DISPONIVEL) {
+            equipamento.liberar();
+        } else {
+            equipamento.inativar();
+        }
         equipamentoRepo.salvar(equipamento);
-        return "Status do equipamento atualizado para: " + novoStatus;
+        return "Status do equipamento " + equipamento.getNome() + " atualizado para: " + novoStatus;
+    }
+
+    public int proximoIdEquipamento() {
+        int maior = 0;
+        for (Equipamento e : equipamentoRepo.listarTodos()) {
+            if (e.getId() > maior) {
+                maior = e.getId();
+            }
+        }
+        return maior + 1;
     }
 }
+//Classe equipamento

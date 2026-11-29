@@ -11,6 +11,7 @@ import model.Usuario;
 public abstract class MenuBase {
     protected final Entrada in;
     protected Usuario logado;
+    private String secaoPendente;
 
     protected MenuBase(Entrada in) {
         this.in = in;
@@ -27,6 +28,7 @@ public abstract class MenuBase {
         boolean continuar = true;
         while (continuar) {
             System.out.println("\n===== " + titulo() + " =====");
+            secaoPendente = null;
             mostrarOpcoes();
             System.out.println("  0 - Voltar");
             int op = in.lerInt("Opção");
@@ -48,11 +50,24 @@ public abstract class MenuBase {
         }
     }
 
+    // título de um grupo de opções. Só aparece se o perfil enxergar alguma opção do grupo
+    protected void secao(String nome) {
+        secaoPendente = nome;
+    }
+
     // só mostra a opção se o perfil tiver a permissão
     protected void item(int numero, String texto, Permissao permissao) {
         if (logado.temPermissao(permissao)) {
+            if (secaoPendente != null) {
+                System.out.println(" [" + secaoPendente + "]");
+                secaoPendente = null;
+            }
             System.out.println("  " + numero + " - " + texto);
         }
+    }
+
+    protected String reais(double valor) {
+        return "R$ " + String.format("%.2f", valor);
     }
 
     // lança AcessoNegadoException se o perfil não puder
