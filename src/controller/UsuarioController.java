@@ -124,6 +124,11 @@ public class UsuarioController {
         usuarioRepo.remover(login);
         return "Usuário removido com sucesso!";
     }
+
+    public void desbloquearUsuario(String login) {
+        usuariosBloqueados.remove(login);
+        tentativasLogin.remove(login);
+    }
 }
 //métodos: login(), cadastrarAluno(), cadastrarInstrutor(), cadastrarAdmin(), listarUsuarios(), buscarPorCpf(), removerUsuario().
 //Gerenciar basicamente as classes relativas a humanos
