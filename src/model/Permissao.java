@@ -3,6 +3,7 @@ package model;
 // ações do sistema que precisam de permissão
 public enum Permissao {
     GERENCIAR_PESSOAS,
+    CADASTRAR_ALUNOS,
     GERENCIAR_PLANOS,
     GERENCIAR_MATRICULAS,
     REGISTRAR_PAGAMENTOS,

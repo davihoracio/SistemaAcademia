@@ -1,5 +1,7 @@
 package model;
 
+import exception.RegraNegocioException;
+
 import java.time.LocalDate;
 
 public class Instrutor extends Funcionario {
@@ -10,6 +12,10 @@ public class Instrutor extends Funcionario {
                      double salarioBase, LocalDate dataAdmissao,
                      String cref, int cargaHorariaSemanal) {
         super(id, nome, cpf, dataNascimento, telefone, salarioBase, dataAdmissao);
+        // regra de negócio: instrutor sem CREF não pode ser cadastrado
+        if (cref == null || cref.isBlank()) {
+            throw new RegraNegocioException("O CREF do instrutor é obrigatório.");
+        }
         this.cref = cref;
         this.cargaHorariaSemanal = cargaHorariaSemanal;
     }

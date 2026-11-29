@@ -17,7 +17,8 @@ public enum Perfil {
             return true;
         }
         if (this == RECEPCIONISTA) {
-            return permissao == Permissao.GERENCIAR_MATRICULAS
+            return permissao == Permissao.CADASTRAR_ALUNOS
+                    || permissao == Permissao.GERENCIAR_MATRICULAS
                     || permissao == Permissao.REGISTRAR_PAGAMENTOS
                     || permissao == Permissao.INSCREVER_EM_AULA;
         }

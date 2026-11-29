@@ -1,4 +1,5 @@
 import controller.*;
+import model.Perfil;
 import repository.*;
 import ui.MenuPrincipal;
 
@@ -20,8 +21,6 @@ public class Main {
         }
 
         try {
-            // A ORDEM IMPORTA: cada repositório lê o arquivo ao ser criado
-            // e precisa que os repositórios de que depende já estejam carregados.
 
             // 1) pessoas
             AlunoRepository alunoRepo = new AlunoArquivo(PASTA + "alunos.txt");
@@ -65,7 +64,7 @@ public class Main {
 
             // primeiro uso: sem nenhum usuário ninguém consegue entrar
             if (usuarioCtrl.listarUsuarios().isEmpty()) {
-                System.out.println(usuarioCtrl.cadastrarAdmin(1, "Administrador", "52998224725",
+                System.out.println(usuarioCtrl.cadastrarAdmin(usuarioCtrl.proximoId(Perfil.ADMINISTRATIVO), "Administrador", "52998224725",
                         LocalDate.of(1990, 1, 1), "0000-0000", 3000.0, LocalDate.now(),
                         "Gerente", "admin", "admin123"));
                 System.out.println("Login inicial: admin / admin123");
@@ -74,7 +73,6 @@ public class Main {
             new MenuPrincipal(usuarioCtrl, financeiroCtrl, aulaCtrl, equipamentoCtrl, treinoCtrl).iniciar();
 
         } catch (RuntimeException e) {
-            // hoje uma linha inválida em qualquer .txt derruba a carga inteira
             System.out.println("Erro ao carregar os dados: " + e.getMessage());
             System.out.println("Confira os arquivos da pasta " + PASTA);
         }
