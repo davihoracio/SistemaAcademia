@@ -51,6 +51,21 @@ public class TreinoController {
     }
 
     //-------------------------------------------------------------------------------------------------- treinos
+    // exercício q está em algum treino n pode sumir, senão o treino fica apontando pra nada
+    public String removerExercicio(int idExercicio) {
+        Exercicio exercicio = buscarExercicio(idExercicio);
+        for (Treino treino : treinoRepo.listarTodos()) {
+            for (Exercicio doTreino : treino.getExercicios()) {
+                if (doTreino.getId() == idExercicio) {
+                    throw new RegraNegocioException("O exercício \"" + exercicio.getNome() + "\" está no treino "
+                            + treino.getId() + ". Tire ele do treino antes de remover.");
+                }
+            }
+        }
+        exercicioRepo.remover(idExercicio);
+        return "Exercício removido com sucesso!";
+    }
+
     public String montarTreino(int id, int idAluno, int idInstrutor, String objetivo) {
         if (treinoRepo.existePorId(id)) {
             throw new RegraNegocioException("Já existe um treino com o id " + id + ".");
@@ -91,6 +106,12 @@ public class TreinoController {
     public List<Treino> listarTreinosDoAluno(int idAluno) {
         buscarAluno(idAluno);
         return treinoRepo.buscarPorAluno(idAluno);
+    }
+
+    public String removerTreino(int idTreino) {
+        buscarTreino(idTreino);
+        treinoRepo.remover(idTreino);
+        return "Treino removido com sucesso!";
     }
 
     //----------------------------------------------------------------------------------------------- avaliações

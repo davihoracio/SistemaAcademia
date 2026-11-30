@@ -115,9 +115,6 @@ public class Matricula {
         return id;
     }
 
-    public void setId(int id) {
-        this.id = id;
-    }
 
     public Aluno getAluno() {
         return aluno;
