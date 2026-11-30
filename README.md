@@ -17,12 +17,12 @@ Repositório: https://github.com/luizfranca52-hub/SistemaAcademia
 
 ## Como rodar
 
-Requisitos: **Java 17 ou mais novo** (o código usa `Stream.toList()`).
+Requisitos: **Java 17 ou mais novo** (o código usa `Stream.toList()`). O `-encoding UTF-8` garante que os acentos saiam certos mesmo no Java 17 do Windows, que não usa UTF-8 por padrão.
 
 ```
 git clone https://github.com/luizfranca52-hub/SistemaAcademia.git
 cd SistemaAcademia
-javac -d out $(find src -name "*.java")      # Windows PowerShell: javac -d out (Get-ChildItem -Recurse src -Filter *.java).FullName
+javac -encoding UTF-8 -d out $(find src -name "*.java")      # Windows PowerShell: javac -encoding UTF-8 -d out (Get-ChildItem -Recurse src -Filter *.java).FullName
 java -cp out Main
 ```
 
