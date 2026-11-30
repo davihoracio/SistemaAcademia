@@ -54,13 +54,15 @@ public class MenuTreinoAula extends MenuBase {
         secao("Treinos");
         item(10, "Cadastrar exercício", Permissao.GERENCIAR_TREINOS);
         item(11, "Listar exercícios", Permissao.GERENCIAR_TREINOS);
-        item(12, "Montar treino", Permissao.GERENCIAR_TREINOS);
-        item(13, "Adicionar exercício ao treino", Permissao.GERENCIAR_TREINOS);
-        item(14, "Remover exercício do treino", Permissao.GERENCIAR_TREINOS);
-        item(15, "Ver treinos de um aluno", Permissao.VER_PROPRIOS_DADOS);
+        item(12, "Remover exercício", Permissao.GERENCIAR_TREINOS);
+        item(13, "Montar treino", Permissao.GERENCIAR_TREINOS);
+        item(14, "Adicionar exercício ao treino", Permissao.GERENCIAR_TREINOS);
+        item(15, "Remover exercício do treino", Permissao.GERENCIAR_TREINOS);
+        item(16, "Ver treinos de um aluno", Permissao.VER_PROPRIOS_DADOS);
+        item(17, "Remover treino", Permissao.GERENCIAR_TREINOS);
         secao("Avaliações físicas");
-        item(16, "Registrar avaliação física", Permissao.REGISTRAR_AVALIACOES);
-        item(17, "Ver avaliações de um aluno", Permissao.VER_PROPRIOS_DADOS);
+        item(18, "Registrar avaliação física", Permissao.REGISTRAR_AVALIACOES);
+        item(19, "Ver avaliações de um aluno", Permissao.VER_PROPRIOS_DADOS);
     }
 
     @Override
@@ -111,29 +113,37 @@ public class MenuTreinoAula extends MenuBase {
                 break;
             case 12:
                 exigir(Permissao.GERENCIAR_TREINOS);
+                System.out.println(treinoCtrl.removerExercicio(in.lerInt("ID do exercício")));
+                break;
+            case 13:
+                exigir(Permissao.GERENCIAR_TREINOS);
                 System.out.println(treinoCtrl.montarTreino(treinoCtrl.proximoIdTreino(), in.lerInt("ID do aluno"),
                         idDoInstrutor(), in.lerTexto("Objetivo")));
                 break;
-            case 13:
+            case 14:
                 exigir(Permissao.GERENCIAR_TREINOS);
                 System.out.println(treinoCtrl.adicionarExercicioNoTreino(in.lerInt("ID do treino"),
                         in.lerInt("ID do exercício")));
                 break;
-            case 14:
+            case 15:
                 exigir(Permissao.GERENCIAR_TREINOS);
                 System.out.println(treinoCtrl.removerExercicioDoTreino(in.lerInt("ID do treino"),
                         in.lerInt("ID do exercício")));
                 break;
-            case 15:
+            case 16:
                 verTreinos();
                 break;
-            case 16:
+            case 17:
+                exigir(Permissao.GERENCIAR_TREINOS);
+                System.out.println(treinoCtrl.removerTreino(in.lerInt("ID do treino")));
+                break;
+            case 18:
                 exigir(Permissao.REGISTRAR_AVALIACOES);
                 System.out.println(treinoCtrl.registrarAvaliacao(treinoCtrl.proximoIdAvaliacao(),
                         in.lerInt("ID do aluno"), idDoInstrutor(), LocalDate.now(),
                         in.lerDouble("Peso (kg)"), in.lerDouble("Altura (m)")));
                 break;
-            case 17:
+            case 19:
                 verAvaliacoes();
                 break;
             default:
