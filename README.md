@@ -28,7 +28,7 @@ java -cp out Main
 
 Também é possível abrir a pasta no VS Code e executar `src/Main.java`.
 
-Os dados ficam na pasta `data/`, criada automaticamente na primeira execução (um `.txt` por entidade). Para recomeçar do zero, apague a pasta `data/`.
+Os dados ficam na pasta `data/`, criada automaticamente na primeira execução (um `.txt` por entidade). Para recomeçar do zero, apague a pasta `data/`. Se um `.txt` tiver uma linha inválida (editada à mão, por exemplo), o sistema avisa, ignora a linha e guarda uma cópia do arquivo original em `.bak`.
 
 ### Logins de teste (criados no primeiro uso)
 
@@ -115,7 +115,6 @@ Outras validações de dados (todas com exceção): nome obrigatório, CPF com 1
 - Aviso de vencimento por WhatsApp.
 - Pessoa com vários papéis (aluno que também é funcionário usa dois cadastros). Hoje é permitido o mesmo CPF em um aluno e em um funcionário (CPF único por vínculo). Um cadastro único com vários papéis seria uma melhoria futura.
 - Remoção de usuário confere matrícula ativa, aula ou treino da pessoa: hoje apaga só o login.
-- Arquivo `.txt` editado à mão ou com linha quebrada: o sistema não abre (a linha inválida lança erro) em vez de ignorar a linha com aviso.
 - Gravação atômica dos arquivos (escrever em temporário e trocar).
 
 ## Funcionalidades
@@ -174,9 +173,17 @@ Além do CRUD (mais de 7):
 - Mitigação: `FinanceiroController.atualizarVencidas()` roda ao abrir o sistema e antes do relatório de inadimplentes; `AulaColetivaController.inscreverAlunoNaAula()` exige matrícula ativa.
 - Classes: `Matricula`, `FinanceiroController`, `AulaColetivaController`.
 
-### Riscos conhecidos e não tratados
+### Outro risco tratado
 
-- **Arquivo `.txt` editado à mão ou com linha quebrada.** Os métodos `paraAluno()`, `paraMatricula()` e equivalentes lançam erro, e o sistema não abre (`Main` mostra "Erro ao carregar os dados"). Mitigação futura: ignorar a linha inválida com aviso.
+**Arquivo `.txt` editado à mão ou com linha quebrada**
+- Situação: alguém abre `data/alunos.txt` num editor e apaga um campo, ou digita a data em outro formato.
+- Problema: os métodos `paraAluno()`, `paraMatricula()` e equivalentes lançam erro ao converter a linha.
+- Impacto: sem tratamento, o sistema inteiro deixava de abrir por causa de uma linha.
+- Mitigação: o `carregar()` de cada `*Arquivo` captura o erro da linha, mostra um aviso com o número da linha e segue a carga (`LinhaInvalida.avisar()`). Antes da próxima gravação apagar a linha, `LinhaInvalida.guardarCopia()` salva o arquivo original em `.bak`. Registros que dependem da linha ignorada (por exemplo, a matrícula de um aluno que não carregou) também são ignorados com aviso.
+- Classes: `LinhaInvalida` e todos os `*Arquivo` do pacote `repository`.
+
+### Risco conhecido e não tratado
+
 - **Programa fecha durante a gravação.** `gravar()` reescreve o arquivo inteiro; uma interrupção deixa o arquivo pela metade. Mitigação futura: gravar em arquivo temporário e renomear.
 
 ## Diagrama de classes
