@@ -4,12 +4,15 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.Scanner;
 
 // Leitura segura do terminal: digitar letra onde se espera número não derruba o programa
 public class Entrada {
     private final Scanner sc = new Scanner(System.in);
-    private static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    // STRICT recusa data que não existe (31/02) em vez de trocar pelo último dia do mês; no modo estrito o ano é "uuuu"
+    private static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("dd/MM/uuuu")
+            .withResolverStyle(ResolverStyle.STRICT);
 
     // texto obrigatório. Recusa ";" porque ele é o separador dos arquivos .txt
     public String lerTexto(String msg) {
