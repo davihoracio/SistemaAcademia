@@ -1,5 +1,7 @@
 package model;
 
+import exception.RegraNegocioException;
+
 public class Plano {
     private int id;
     private String nome; //Premium...
@@ -13,6 +15,7 @@ public class Plano {
     }
 
     public Plano(int id, String nome, double valor, TipoPlano tipo, StatusPlano status) {
+        validarValor(valor);
         this.id = id;
         this.nome = nome;
         this.valor = valor;
@@ -57,7 +60,14 @@ public int calcularDuracaoMeses(){
     }
 
     public void setValor(double valor) {
+        validarValor(valor);
         this.valor = valor;
+    }
+
+    private void validarValor(double valor) {
+        if (valor <= 0) {
+            throw new RegraNegocioException("O valor do plano precisa ser maior que zero.");
+        }
     }
 
     public TipoPlano getTipo() {
