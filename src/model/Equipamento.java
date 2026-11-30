@@ -64,8 +64,4 @@ public class Equipamento {
     public StatusEquipamento getStatus() {
         return status;
     }
-
-    public void setStatus(StatusEquipamento status) {
-        this.status = status;
-    }
 }
