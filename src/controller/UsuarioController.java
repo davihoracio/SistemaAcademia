@@ -34,9 +34,11 @@ public class UsuarioController {
         if (usuario == null) {
             return null;
         }
+        protegerUltimoAdministrativo(usuario);
         boolean autenticou;
         try {
             autenticou = usuario.autenticar(senhaDigitada);
+            protegerUltimoAdministrativo(usuario);
         } finally {
             usuarioRepo.salvar(usuario); // grava o contador de tentativas
         }
@@ -44,6 +46,20 @@ public class UsuarioController {
             return usuario;
         }
         return null;
+    }
+
+    // só administrativo desbloqueia usuário, então o último administrativo ativo não pode ficar bloqueado,
+    // senão ninguém mais consegue administrar o sistema
+    private void protegerUltimoAdministrativo(Usuario usuario) {
+        if (usuario.getPerfil() != Perfil.ADMINISTRATIVO || !usuario.estaBloqueado()) {
+            return;
+        }
+        for (Usuario outro : usuarioRepo.listarTodos()) {
+            if (outro != usuario && outro.getPerfil() == Perfil.ADMINISTRATIVO && !outro.estaBloqueado()) {
+                return;
+            }
+        }
+        usuario.desbloquear();
     }
 
     //--------------------------------------------------------------------------------------metodos extra
