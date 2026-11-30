@@ -28,12 +28,22 @@ public class PagamentoArquivo extends PagamentoRepository {
         }
 
         try {
+            int numeroLinha = 0;
+            int ignoradas = 0;
             for (String linha : Files.readAllLines(arquivo)) {
+                numeroLinha++;
                 if (linha.isBlank()) {
                     continue;
                 }
-
-                super.salvar(paraPagamento(linha));
+                try {
+                    super.salvar(paraPagamento(linha));
+                } catch (RuntimeException e) {
+                    ignoradas++;
+                    LinhaInvalida.avisar(arquivo, numeroLinha, e);
+                }
+            }
+            if (ignoradas > 0) {
+                LinhaInvalida.guardarCopia(arquivo);
             }
 
         } catch (IOException e) {

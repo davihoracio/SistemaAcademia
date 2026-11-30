@@ -25,11 +25,22 @@ public class EquipamentoArquivo extends EquipamentoRepository{
             return;}
 
         try {
+            int numeroLinha = 0;
+            int ignoradas = 0;
             for (String linha : Files.readAllLines(arquivo)) {
+                numeroLinha++;
                 if (linha.isBlank()) {
                     continue;
                 }
-                super.salvar(paraEquipamento(linha)); //no map do repo geral
+                try {
+                    super.salvar(paraEquipamento(linha));
+                } catch (RuntimeException e) {
+                    ignoradas++;
+                    LinhaInvalida.avisar(arquivo, numeroLinha, e);
+                }
+            }
+            if (ignoradas > 0) {
+                LinhaInvalida.guardarCopia(arquivo);
             }
         } catch (IOException e) {
             throw new UncheckedIOException("Erro ao ler " + arquivo, e);

@@ -27,12 +27,22 @@ public class AvaliacaoFisicaArquivo extends AvaliacaoFisicaRepository {
         }
 
         try {
+            int numeroLinha = 0;
+            int ignoradas = 0;
             for (String linha : Files.readAllLines(arquivo)) {
+                numeroLinha++;
                 if (linha.isBlank()) {
                     continue;
                 }
-
-                super.salvar(paraAvaliacao(linha));
+                try {
+                    super.salvar(paraAvaliacao(linha));
+                } catch (RuntimeException e) {
+                    ignoradas++;
+                    LinhaInvalida.avisar(arquivo, numeroLinha, e);
+                }
+            }
+            if (ignoradas > 0) {
+                LinhaInvalida.guardarCopia(arquivo);
             }
 
         } catch (IOException e) {

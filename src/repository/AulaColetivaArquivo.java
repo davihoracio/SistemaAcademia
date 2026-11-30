@@ -31,12 +31,22 @@ public class AulaColetivaArquivo extends AulaColetivaRepository {
         }
 
         try {
+            int numeroLinha = 0;
+            int ignoradas = 0;
             for (String linha : Files.readAllLines(arquivo)) {
+                numeroLinha++;
                 if (linha.isBlank()) {
                     continue;
                 }
-
-                super.salvar(paraAulaColetiva(linha));
+                try {
+                    super.salvar(paraAulaColetiva(linha));
+                } catch (RuntimeException e) {
+                    ignoradas++;
+                    LinhaInvalida.avisar(arquivo, numeroLinha, e);
+                }
+            }
+            if (ignoradas > 0) {
+                LinhaInvalida.guardarCopia(arquivo);
             }
 
         } catch (IOException e) {
