@@ -99,7 +99,7 @@ Usado em `FinanceiroController.registrarPagamentoPix/Cartao/Dinheiro()`. Cada fi
 | 15 | Aula com alunos inscritos não pode ser removida e as vagas não podem ficar abaixo dos inscritos | `AulaColetivaController.removerAula()` e `alterarVagas()` |
 | 16 | Equipamento em manutenção ou inativo não entra em treino | `Equipamento.verificarDisponivel()`; `TreinoController.adicionarExercicioNoTreino()`; `EquipamentoIndisponivelException` |
 | 17 | Avaliação física só com intervalo mínimo de 30 dias para a mesma pessoa | `TreinoController.registrarAvaliacao()` |
-| 18 | Login bloqueia com 3 senhas erradas; só o administrativo desbloqueia | `Usuario.autenticar()`; `UsuarioController.login()` e `desbloquearUsuario()` |
+| 18 | Login bloqueia com 3 senhas erradas; só o administrativo desbloqueia; o último administrativo ativo nunca fica bloqueado, senão ninguém mais conseguiria desbloquear usuários | `Usuario.autenticar()`; `UsuarioController.login()`, `protegerUltimoAdministrativo()` e `desbloquearUsuario()` |
 | 19 | CPF único por vínculo (aluno ou funcionário) e login único | `UsuarioController.validarCpfDisponivel()` e `validarLoginDisponivel()` |
 | 20 | Aluno menor de 18 anos só cadastra com responsável; funcionário só maior de 18; instrutor exige CREF | `Aluno` (construtor), `Funcionario` (construtor), `Instrutor` (construtor) |
 | 21 | Exercício que está em algum treino não pode ser removido | `TreinoController.removerExercicio()` |
@@ -182,9 +182,10 @@ Além do CRUD (mais de 7):
 - Mitigação: o `carregar()` de cada `*Arquivo` captura o erro da linha, mostra um aviso com o número da linha e segue a carga (`LinhaInvalida.avisar()`). Antes da próxima gravação apagar a linha, `LinhaInvalida.guardarCopia()` salva o arquivo original em `.bak`. Registros que dependem da linha ignorada (por exemplo, a matrícula de um aluno que não carregou) também são ignorados com aviso.
 - Classes: `LinhaInvalida` e todos os `*Arquivo` do pacote `repository`.
 
-### Risco conhecido e não tratado
+### Riscos conhecidos e não tratados
 
 - **Programa fecha durante a gravação.** `gravar()` reescreve o arquivo inteiro; uma interrupção deixa o arquivo pela metade. Mitigação futura: gravar em arquivo temporário e renomear.
+- **Tentativas ilimitadas no último administrativo.** Para o sistema não ficar sem ninguém que desbloqueie usuários, `UsuarioController.protegerUltimoAdministrativo()` não deixa o último administrativo ativo ser bloqueado, então a senha dele pode ser tentada sem limite. Mitigação futura: um tempo de espera entre as tentativas, em vez do bloqueio.
 
 ## Diagrama de classes
 
