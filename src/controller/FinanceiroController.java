@@ -306,7 +306,7 @@ public class FinanceiroController {
         return plano;
     }
 
-    private Aluno buscarAluno(int idAluno) {
+    public Aluno buscarAluno(int idAluno) {
         Aluno aluno = alunoRepo.buscarPorId(idAluno).orElse(null);
         if (aluno == null) {
             throw new EntidadeNaoEncontradaException("Aluno " + idAluno + " não encontrado.");

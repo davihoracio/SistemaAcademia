@@ -154,6 +154,7 @@ public class MenuFinanceiro extends MenuBase {
     private void matricular() {
         int idMatricula = financeiroCtrl.proximoIdMatricula();
         int idAluno = in.lerInt("ID do aluno");
+        System.out.println("Aluno: " + financeiroCtrl.buscarAluno(idAluno).getNome());
         listarPlanos();
         int idPlano = in.lerInt("ID do plano");
         System.out.println(financeiroCtrl.realizarMatricula(idMatricula, idAluno, idPlano, idDaRecepcionista()));
